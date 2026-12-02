@@ -1885,6 +1885,13 @@ if("serviceWorker" in navigator){
   window.addEventListener("load", function(){
     navigator.serviceWorker.register("service-worker.js").catch(function(){});
   });
+
+  var refreshing = false;
+  navigator.serviceWorker.addEventListener("controllerchange", function(){
+    if(refreshing) return;
+    refreshing = true;
+    window.location.reload();
+  });
 }
 
 })();
