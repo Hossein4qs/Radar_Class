@@ -1,5 +1,5 @@
 // نسخه‌ی کش رو هر بار که فایل‌ها رو آپدیت می‌کنی عوض کن
-var CACHE_NAME = "course-app-v7.1";
+var CACHE_NAME = "course-app-v7.2";
 var APP_SHELL = [
   "./",
   "./index.html",
