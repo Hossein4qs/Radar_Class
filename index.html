@@ -795,6 +795,9 @@ var ALL_PLACES = Object.keys(placeSet).sort(function(a,b){
   return a.localeCompare(b,"fa");
 });
 
+// کلاس‌های مجازی توی تب «کلاس خالی» نمایش داده نمی‌شن (بقیه‌ی تب‌ها تغییری نمی‌کنن)
+var FREE_PLACES = ALL_PLACES.filter(function(p){ return normalizeSearch(p).indexOf("مجازی") === -1; });
+
 var TIME_SET = {};
 SESSIONS.forEach(function(s){ TIME_SET[s.start]=1; TIME_SET[s.end]=1; });
 var TIME_MARKS = Object.keys(TIME_SET).map(Number).sort(function(a,b){return a-b;});
@@ -1642,7 +1645,7 @@ function showFreeRooms(){
 
   var dayMap = freeIndex()[selectedFreeDay] || {};
   var items = [];                       // {place, soon, until|rem/from}
-  ALL_PLACES.forEach(function(p){
+  FREE_PLACES.forEach(function(p){
     var list = dayMap[p] || [];
     function nextAfter(t){ var nx = null; list.forEach(function(x){ if(x.start >= t && (nx===null || x.start < nx)) nx = x.start; }); return nx; }
     if(fLive){
@@ -1696,7 +1699,7 @@ function showFreeRooms(){
     return Number(b)-Number(a);
   });
   function itemHTML(o){ return o.soon ? soonItemHTML(o) : placeItemHTML(o.place, o.until); }
-  var html = "<div class='result-count'>"+freeN+" کلاس خالی از "+ALL_PLACES.length+" مورد"
+  var html = "<div class='result-count'>"+freeN+" کلاس خالی از "+FREE_PLACES.length+" مورد"
     + (soonN ? " · <span class='soon-count'>"+soonN+" کلاس تا ۳۰ دقیقه دیگه خالی می‌شه</span>" : "") + "</div>";
   order.forEach(function(key){
     var title = key==="other" ? "سایر مکان‌ها" : "کلاس‌های "+key+" تا "+(Number(key)+99);
