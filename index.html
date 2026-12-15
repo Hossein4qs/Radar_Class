@@ -729,6 +729,7 @@ function normalizePersian(str){
   }
   out = out
     .replace(/\u064A/g,"\u06CC")   // ي -> ی
+    .replace(/[\u064A\u0649\u0626]/g,"\u06CC") // ي ى ئ -> ی
     .replace(/\u0643/g,"\u06A9")   // ك -> ک
     .replace(/[\u064B-\u065F\u0670\u06D6-\u06ED]/g,"") // اعراب
     .replace(/\u0640/g,"")         // کشیده
@@ -946,7 +947,7 @@ function courseDetailHTML(course){
   html += "<div class='sub'>"+escapeHTML(course["نام استاد"]||"")+" · "+escapeHTML(course["گروه آموزشي"]||"")+"</div>";
   html += "<div class='info-grid'>";
   html += infoBox("ظرفیت / ثبت‌نام", (reg!=null?reg:"—")+" از "+(cap!=null?cap:"—"));
-  html += infoBox("لیست انتظار", course["تعداد لیست انتظار"]!=null? course["تعداد لیست انتظار"] : "۰");
+  html += infoBox("کد درس", course["شماره و گروه درس"] || "—", true);
   html += infoBox("واحد", (course["کل"]!=null?course["کل"]:"—")+(course["ع"]?(" ("+course["ع"]+" عملی)"):""));
   html += infoBox("جنسیت", course["جنسيت"]||"—");
   html += "</div>";
@@ -959,7 +960,7 @@ function courseDetailHTML(course){
   }
   return html;
 }
-function infoBox(k,v){ return "<div class='info-box'><div class='k'>"+k+"</div><div class='v'>"+escapeHTML(String(v))+"</div></div>"; }
+function infoBox(k,v,ltr){ return "<div class='info-box'><div class='k'>"+k+"</div><div class='v'"+(ltr?" dir='ltr' style='text-align:right'":"")+">"+escapeHTML(String(v))+"</div></div>"; }
 function escapeHTML(s){ return String(s).replace(/[&<>"']/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]; }); }
 
 // چند درس که سر یه ساعت و یه کلاس هستن (معمولاً چون برای رشته‌های مختلف با
