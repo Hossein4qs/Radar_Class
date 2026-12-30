@@ -1,7 +1,6 @@
 {
   "name": "USC Radar",
   "short_name": "USC Radar",
-  "description": "جستجوی دروس دانشگاه، وضعیت کلاس‌ها و پیدا کردن کلاس خالی",
   "id": "./index.html",
   "start_url": "./index.html",
   "scope": "./",
