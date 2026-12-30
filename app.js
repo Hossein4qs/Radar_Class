@@ -162,8 +162,8 @@ function syncThemeIcon(){
   themeBtn.classList.toggle("is-dark", dark);
 }
 try{
-  var savedTheme = localStorage.getItem("theme");
-  if(savedTheme) document.documentElement.setAttribute("data-theme", savedTheme);
+  var savedTheme = localStorage.getItem("theme") || "dark";
+document.documentElement.setAttribute("data-theme", savedTheme);
 }catch(e){}
 syncThemeIcon();
 try{ window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", syncThemeIcon); }catch(e){}
