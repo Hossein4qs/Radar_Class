@@ -6,6 +6,13 @@
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
+  "related_applications": [
+    {
+      "platform": "webapp",
+      "url": "https://hossein4qs.github.io/Radar_Class/manifest.json",
+      "id": "https://hossein4qs.github.io/index.html"
+    }
+  ],
   "orientation": "portrait",
   "background_color": "#12181a",
   "theme_color": "#12181a",
