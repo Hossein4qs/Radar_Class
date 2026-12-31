@@ -1073,9 +1073,31 @@ var fLive = false;                     // حالت «همین الان» (پیش
 var freeStrip = document.getElementById("freeStrip"), freeNote = document.getElementById("freeNote"), freeStatus = document.getElementById("freeStatus");
 // انیمیشن ورود رو از اول اجرا می‌کنه
 function popEl(el){ el.style.animation = "none"; void el.offsetWidth; el.style.animation = ""; }
-function nowFloat(){ var d = new Date(); return d.getHours()*60 + d.getMinutes() + d.getSeconds()/60; }
+// همیشه وقت تهران، مستقل از منطقه‌ی زمانی دستگاه (ایران از ۱۴۰۱ ساعت تابستانی نداره: UTC+3:30)
+// تاریخی برمی‌گردونه که getHours و getDay و getDate‌اش مقدارهای تهران هستن
+// ساعت از سرور خودِ سایت گرفته می‌شه تا ساعت دستکاری‌شده‌ی گوشی اثری نداشته باشه
+var clockOffset = 0;   // اختلاف ساعت سرور و دستگاه (میلی‌ثانیه)
+function syncClock(){
+  var sent = Date.now();
+  // آدرس یکتا تا پاسخ از کش نیاد؛ service worker هم به درخواست HEAD دست نمی‌زنه
+  fetch("./__time?" + sent, { method:"HEAD", cache:"no-store" }).then(function(res){
+    var server = Date.parse(res.headers.get("Date"));
+    if(!server) return;
+    server += (Number(res.headers.get("Age")) || 0) * 1000;
+    var got = Date.now(), diff = server - (sent + got) / 2;
+    var next = Math.abs(diff) > 30000 ? diff : 0;
+    if(Math.abs(next - clockOffset) < 30000) return;
+    clockOffset = next;
+    refreshClockUI();
+  }).catch(function(){});   // آفلاین: همون ساعت دستگاه
+}
+function tehranNow(){
+  var t = new Date(Date.now() + clockOffset + 210*60000);
+  return new Date(t.getUTCFullYear(), t.getUTCMonth(), t.getUTCDate(), t.getUTCHours(), t.getUTCMinutes(), t.getUTCSeconds());
+}
+function nowFloat(){ var d = tehranNow(); return d.getHours()*60 + d.getMinutes() + d.getSeconds()/60; }
 function nowMinutes(){ return Math.floor(nowFloat()); }
-function todayKey(){ return DAY_KEYS[(new Date().getDay()+1)%7]; }   // ممکنه «جمعه» باشه
+function todayKey(){ return DAY_KEYS[(tehranNow().getDay()+1)%7]; }   // ممکنه «جمعه» باشه
 function clampWindow(st, len){
   st = Math.max(F_DAY0, Math.min(F_DAY1 - 30, st));
   return [st, Math.min(F_DAY1, st + len)];
@@ -1085,7 +1107,7 @@ function enterLive(){
   var key = todayKey(), idx = DAY_KEYS.indexOf(key), nm = nowFloat();
   var working = idx < 6;
   if(working && nm >= F_DAY0 && nm < F_DAY1){
-    fLive = true; selectedFreeDay = key;
+    fLive = true; selectedFreeDay = key; freeStatus.hidden = true;
     var w = clampWindow(Math.floor(nm/30)*30, 60); fStart = w[0]; fEnd = w[1];
     return;
   }
@@ -1105,18 +1127,28 @@ enterLive();
 
 // روزهای هفته
 function setFreeDay(d){ leaveLive(); fAnchor = null; selectedFreeDay = d; showFreeRooms(); }
-DAY_KEYS.slice(0,6).forEach(function(d){
+function buildDayChips(){
+  freeDayChips.innerHTML = "";
+  DAY_KEYS.slice(0,6).forEach(function(d){
   var b = document.createElement("button");
   b.className = "day-chip";
   // تاریخِ نزدیک‌ترین همین روز
-  var dt = new Date(), off = (DAY_KEYS.indexOf(d) - (dt.getDay()+1)%7 + 7) % 7;
+  var dt = tehranNow(), off = (DAY_KEYS.indexOf(d) - (dt.getDay()+1)%7 + 7) % 7;
   dt.setDate(dt.getDate() + off);
   b.type = "button";
   b.innerHTML = "<span>"+DAY_LABEL[d]+"</span><b>"+dt.toLocaleDateString("fa-IR-u-ca-persian",{day:"numeric"})+"</b><small>"+(off===0?"امروز":"")+"</small>";
   b.dataset.day = d;
   b.addEventListener("click", function(){ setFreeDay(d); });
   freeDayChips.appendChild(b);
-});
+  });
+}
+buildDayChips();
+// بعد از اصلاح ساعت: تاریخ‌ها و (اگه کاربر دستی چیزی انتخاب نکرده) بازه‌ی فعلی دوباره حساب می‌شن
+function refreshClockUI(){
+  buildDayChips();
+  if(fLive || !freeStatus.hidden) enterLive();
+  showFreeRooms();
+}
 
 // نوار ساعتی: دو لمس = یه بازه ؛ لمس اول یه ساعت کامل رو انتخاب می‌کنه
 for(var fh = F_DAY0/60; fh < F_DAY1/60; fh++){
@@ -1338,7 +1370,9 @@ function showFreeRooms(){
 // به‌روزرسانی خودکار: دقیقه‌شمار و خط «الان» با ساعت دستگاه هماهنگ می‌مونن
 showFreeRooms();
 setInterval(function(){ if(document.getElementById("view-free").classList.contains("active")) showFreeRooms(); }, 15000);
-document.addEventListener("visibilitychange", function(){ if(!document.hidden) showFreeRooms(); });
+document.addEventListener("visibilitychange", function(){ if(!document.hidden){ showFreeRooms(); syncClock(); } });
+window.addEventListener("online", syncClock);
+syncClock();
 
 /* ================= دکمه‌ی اطلاعات (i) ================= */
 (function(){
