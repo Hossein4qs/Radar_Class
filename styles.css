@@ -571,7 +571,6 @@ html.sheet-open, html.sheet-open body{ overflow:hidden; }
 .sheet .entry:active{ background:var(--free-soft); }
 .sheet .entry .en-go{ color:var(--free); font-size:12.5px; }
 .share-btn{ display:inline-flex; align-items:center; gap:6px; min-height:34px; margin:4px 0 10px; padding:0 14px; border:1px solid var(--free); border-radius:99px; background:var(--free-soft); color:var(--free); font-weight:600; font-size:12.5px; cursor:pointer; }
-.share-btn em{ font-style:normal; font-size:10px; background:var(--free); color:var(--surface); border-radius:99px; padding:1px 7px; }
 .share-btn svg{ width:15px; height:15px; fill:none; stroke:currentColor; stroke-width:1.8; }
 .toast{ position:fixed; z-index:100; bottom:calc(84px + var(--safe-b)); left:50%; translate:-50% 0; background:var(--text); color:var(--bg); padding:9px 16px; border-radius:99px; font-size:13px; white-space:nowrap; }
 .kind.k-prof{ background:rgba(115,82,200,.15); color:#6a48bd; }
@@ -597,8 +596,15 @@ html.sheet-open, html.sheet-open body{ overflow:hidden; }
 input, select{ font-size:16px; } /* iOS با فونت کوچیک‌تر خودکار زوم می‌کنه */
 .info-link[hidden]{ display:none; }
 .facets{ display:grid; grid-template-columns:1fr 1fr; gap:8px; margin:0 0 8px; }
-.facets select{ padding:9px 10px; min-width:0; }
-.facet-links{ display:flex; flex-wrap:wrap; gap:8px; margin:6px 0 10px; }
-.facet-link{ border:1px solid var(--border); background:var(--surface-2); border-radius:var(--radius-sm); padding:6px 12px; font-size:13px; color:var(--free); cursor:pointer; text-align:right; }
-.facet-link small{ display:block; font-size:10.5px; color:var(--text-muted); }
 .more-btn{ min-height:44px; border:1px solid var(--border); border-radius:var(--radius); background:var(--surface); color:var(--free); cursor:pointer; }
+button.info-box{ font:inherit; text-align:right; border:1px solid var(--free); cursor:pointer; color:var(--text); min-width:0; }
+button.info-box .v{ color:var(--free); }
+button.info-box:disabled{ border-color:transparent; cursor:default; }
+.pick-btn{ padding:9px 12px; min-width:0; text-align:right; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; cursor:pointer; }
+.pick-btn::after{ content:"▾"; float:left; color:var(--text-muted); }
+.pick-btn.on{ border-color:var(--free); color:var(--free); font-weight:700; }
+.pick-title{ font-size:16px; margin:0 0 10px; }
+.pick-search{ width:100%; box-sizing:border-box; margin-bottom:8px; }
+.pick-list{ min-height:50vh; display:flex; flex-direction:column; }
+.pick-item{ font:inherit; text-align:right; min-height:46px; padding:8px 10px; border:0; border-bottom:1px solid var(--border); background:none; color:var(--text); cursor:pointer; }
+.pick-item.sel{ color:var(--free); font-weight:700; background:var(--free-soft); }
