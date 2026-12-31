@@ -162,8 +162,8 @@ function syncThemeIcon(){
   themeBtn.classList.toggle("is-dark", dark);
 }
 try{
-  var savedTheme = localStorage.getItem("theme") || "dark";
-document.documentElement.setAttribute("data-theme", savedTheme);
+  var savedTheme = localStorage.getItem("theme");
+  if(savedTheme) document.documentElement.setAttribute("data-theme", savedTheme);
 }catch(e){}
 syncThemeIcon();
 try{ window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", syncThemeIcon); }catch(e){}
@@ -244,9 +244,9 @@ backdrop.addEventListener("click", closeSheetTransition);
 function shareBtn(kind, name){
   if(!name) return "";
   return "<button class='share-btn' type='button' data-kind='"+kind+"' data-name='"+escapeHTML(name)+"'>"
-    + "<svg viewBox='0 0 24 24' aria-hidden='true'><circle cx='18' cy='5' r='3'/><circle cx='6' cy='12' r='3'/><circle cx='18' cy='19' r='3'/><path d='m8.6 10.5 6.8-4M8.6 13.5l6.8 4'/></svg>اشتراک‌گذاری" + (sharedBefore() ? "" : "<em>جدید</em>") + "</button>";
+    + "<svg viewBox='0 0 24 24' aria-hidden='true'><circle cx='18' cy='5' r='3'/><circle cx='6' cy='12' r='3'/><circle cx='18' cy='19' r='3'/><path d='m8.6 10.5 6.8-4M8.6 13.5l6.8 4'/></svg>اشتراک‌گذاری" + "</button>";
 }
-function sharedBefore(){ try{ return !!localStorage.getItem("usc_shared"); }catch(e){ return false; } }
+function slug(x){ return String(x).replace(/[\s\u200c()\[\].,،:#%_]+/g,"_").replace(/^_+|_+$/g,""); }
 function findCourse(code){ return COURSES.filter(function(c){ return c["شماره و گروه درس"] === code; })[0]; }
 function toast(msg){
   var t = document.createElement("div"); t.className = "toast"; t.setAttribute("role","status"); t.textContent = msg;
@@ -255,9 +255,8 @@ function toast(msg){
 document.addEventListener("click", function(e){
   var b = e.target.closest(".share-btn"); if(!b) return;
   var kind = b.dataset.kind, name = b.dataset.name;
-  try{ localStorage.setItem("usc_shared","1"); }catch(x){}
-  document.querySelectorAll(".share-btn em").forEach(function(m){ m.remove(); });
-  var url = location.href.split("#")[0] + "#" + kind + "=" + encodeURIComponent(name);
+  // اسم فارسی همون‌طور خوانا توی لینک می‌مونه (فاصله و پرانتز → خط زیر)
+  var url = location.href.split("#")[0] + "#" + kind + "=" + (kind === "class" ? name : slug(name));
   var text = "برنامه‌ی هفتگی " + KIND[kind] + ": " + name;
   if(kind === "class"){
     var c = findCourse(name);
@@ -267,7 +266,7 @@ document.addEventListener("click", function(e){
     var p = navigator.clipboard ? navigator.clipboard.writeText(text + "\n" + url) : Promise.reject();
     p.then(function(){ toast("متن و لینک کپی شد"); }, function(){ toast("اشتراک‌گذاری در این مرورگر ممکن نشد"); });
   }
-  if(navigator.share) navigator.share({ title:"USC Radar", text:text, url:url }).catch(function(err){ if(err.name !== "AbortError") copy(); });
+  if(navigator.share) navigator.share({ title:"USC Radar", text:text + "\n" + url }).catch(function(err){ if(err.name !== "AbortError") copy(); });
   else copy();
 });
 // باز کردن لینکی که به اشتراک گذاشته شده
@@ -277,7 +276,9 @@ function openShared(){
   history.replaceState(null, "", location.pathname + location.search);
   closeSheet();
   if(m[1] === "class"){ var c = findCourse(name); if(c) openSheet(courseDetailHTML(c)); return; }
-  var en = findEntry({ kind:m[1], name:name });
+  var key = slug(name), en = m[1] === "room"
+    ? ALL_PLACES.filter(function(p){ return slug(p) === key; }).map(function(p){ return { kind:"room", name:p }; })[0]
+    : PROF_ENTRIES.filter(function(x){ return x.kind === m[1] && slug(x.name) === key; })[0];
   if(en){ activateTab("search"); openEntry(en); }
 }
 window.addEventListener("hashchange", openShared);
@@ -305,13 +306,14 @@ function courseDetailHTML(course){
   var full = cap!=null && reg!=null && reg>=cap;
   var html = "";
   html += "<h2>"+escapeHTML(course["نام درس"]||"")+"</h2>";
-  html += "<div class='facet-links'>" + ["دانشكده","گروه آموزشي"].map(function(k){
-    var v = val(course,k);
-    return v ? "<button type='button' class='facet-link' data-k='"+(k==="دانشكده"?"f":"d")+"' data-v='"+escapeHTML(v)+"' data-f='"+escapeHTML(val(course,"دانشكده"))+"'><small>"+(k==="دانشكده"?"دانشکده":"گروه")+"</small>"+escapeHTML(v)+" ‹</button>" : "";
-  }).join("") + "</div>";
   html += shareBtn("class", course["شماره و گروه درس"]);
   html += courseLinksHTML(course);
   html += "<div class='info-grid'>";
+  html += ["دانشكده","گروه آموزشي"].map(function(k){
+    var v = val(course,k), isFac = k === "دانشكده";
+    return "<button type='button' class='info-box facet-link' data-k='"+(isFac?"f":"d")+"' data-v='"+escapeHTML(v)+"' data-f='"+escapeHTML(val(course,"دانشكده"))+"'"+(v?"":" disabled")+">"
+      + "<div class='k'>"+(isFac?"دانشکده":"گروه آموزشی")+"</div><div class='v'>"+escapeHTML(v||"—")+(v?" ‹":"")+"</div></button>";
+  }).join("");
   html += infoBox("ظرفیت / ثبت‌نام", (reg!=null?reg:"—")+" از "+(cap!=null?cap:"—"));
   html += infoBox("کد درس", String(course["شماره و گروه درس"] || "—").replace(/_/g,"-"), true);
   html += infoBox("واحد", (course["کل"]!=null?course["کل"]:"—")+(course["ع"]?(" ("+course["ع"]+" عملی)"):""));
@@ -579,23 +581,43 @@ var fac = "", dep = "", limit = 60, lastKey = "";
 var facSel = document.getElementById("facSel"), depSel = document.getElementById("depSel");
 function val(c, k){ return String(c[k]||"").trim(); }
 function inScope(i){ var c = COURSES[i]; return (!fac || val(c,"دانشكده")===fac) && (!dep || val(c,"گروه آموزشي")===dep); }
-function fill(sel, first, values, current){
-  sel.innerHTML = "<option value=''>"+first+"</option>" + values.map(function(v){ return "<option>"+escapeHTML(v)+"</option>"; }).join("");
-  sel.value = current;
+function facetValues(key){
+  var seen = {};
+  COURSES.forEach(function(c){
+    var v = val(c,key);
+    if(v && (key === "دانشكده" || !fac || val(c,"دانشكده") === fac)) seen[v] = 1;
+  });
+  return Object.keys(seen).sort(function(a,b){ return a.localeCompare(b,"fa"); });
 }
 function fillFacets(){
-  var f = {}, d = {};
-  COURSES.forEach(function(c){
-    var a = val(c,"دانشكده"), b = val(c,"گروه آموزشي");
-    if(a) f[a] = 1;
-    if(b && (!fac || a === fac)) d[b] = 1;
-  });
-  fill(facSel, "همه‌ی دانشکده‌ها", Object.keys(f).sort(function(a,b){ return a.localeCompare(b,"fa"); }), fac);
-  fill(depSel, "همه‌ی گروه‌ها", Object.keys(d).sort(function(a,b){ return a.localeCompare(b,"fa"); }), dep);
+  facSel.textContent = fac || "همه‌ی دانشکده‌ها";
+  depSel.textContent = dep || "همه‌ی گروه‌ها";
+  facSel.classList.toggle("on", !!fac);
+  depSel.classList.toggle("on", !!dep);
 }
-setTimeout(fillFacets, 0);
-facSel.addEventListener("change", function(){ fac = facSel.value; dep = ""; fillFacets(); runSearch(); });
-depSel.addEventListener("change", function(){ dep = depSel.value; runSearch(); });
+function openPicker(isFac){
+  var values = facetValues(isFac ? "دانشكده" : "گروه آموزشي"), current = isFac ? fac : dep;
+  var all = isFac ? "همه‌ی دانشکده‌ها" : "همه‌ی گروه‌ها";
+  openSheet("<h2 class='pick-title'>" + (isFac ? "دانشکده" : "گروه آموزشی") + "</h2>"
+    + "<input class='search-input pick-search' type='search' autocomplete='off' placeholder='" + (isFac ? "جستجوی دانشکده…" : "جستجوی گروه…") + "'>"
+    + "<div class='pick-list'></div>");
+  var input = sheetContent.querySelector(".pick-search"), list = sheetContent.querySelector(".pick-list");
+  function row(v, label){ return "<button type='button' class='pick-item" + (v === current ? " sel" : "") + "' data-v='" + escapeHTML(v) + "'>" + escapeHTML(label) + "</button>"; }
+  function draw(){
+    var tokens = fold(input.value).split(" ").filter(Boolean);
+    var found = tokens.length ? rank(values, String, tokens) : values;
+    list.innerHTML = (tokens.length ? "" : row("", all)) + (found.map(function(v){ return row(v, v); }).join("") || "<div class='empty-state'>موردی پیدا نشد.</div>");
+  }
+  input.addEventListener("input", draw);
+  list.addEventListener("click", function(e){
+    var b = e.target.closest(".pick-item"); if(!b) return;
+    if(isFac){ if(fac !== b.dataset.v) dep = ""; fac = b.dataset.v; } else dep = b.dataset.v;
+    fillFacets(); closeSheet(); runSearch();
+  });
+  draw();
+}
+facSel.addEventListener("click", function(){ openPicker(true); });
+depSel.addEventListener("click", function(){ openPicker(false); });
 // از کارت درس: لیست درس‌های یک دانشکده یا گروه
 function showList(f, d){
   if(history.state && history.state.d){ closeSheet(true); history.replaceState(null, ""); } else closeSheet();
