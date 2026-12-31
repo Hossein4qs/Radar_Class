@@ -578,46 +578,85 @@ function rank(list, textOf, tokens){
   return out;
 }
 var fac = "", dep = "", limit = 60, lastKey = "";
-var facSel = document.getElementById("facSel"), depSel = document.getElementById("depSel");
 function val(c, k){ return String(c[k]||"").trim(); }
 function inScope(i){ var c = COURSES[i]; return (!fac || val(c,"دانشكده")===fac) && (!dep || val(c,"گروه آموزشي")===dep); }
+/* ----- کادرهای دانشکده و گروه: تایپ سمت راست، فلش سمت چپ کل فهرست ----- */
+var facetsEl = document.querySelector(".facets"), combo = {}, pop = null;
 function facetValues(key){
   var seen = {};
   COURSES.forEach(function(c){
     var v = val(c,key);
-    if(v && (key === "دانشكده" || !fac || val(c,"دانشكده") === fac)) seen[v] = 1;
+    if(v && (key === "دانشكده" || !fac || val(c,"دانشكده") === fac)) seen[v] = (seen[v]||0) + 1;
   });
-  return Object.keys(seen).sort(function(a,b){ return a.localeCompare(b,"fa"); });
+  return { names:Object.keys(seen).sort(function(a,b){ return a.localeCompare(b,"fa"); }), count:seen };
 }
 function fillFacets(){
-  facSel.textContent = fac || "همه‌ی دانشکده‌ها";
-  depSel.textContent = dep || "همه‌ی گروه‌ها";
-  facSel.classList.toggle("on", !!fac);
-  depSel.classList.toggle("on", !!dep);
-}
-function openPicker(isFac){
-  var values = facetValues(isFac ? "دانشكده" : "گروه آموزشي"), current = isFac ? fac : dep;
-  var all = isFac ? "همه‌ی دانشکده‌ها" : "همه‌ی گروه‌ها";
-  openSheet("<h2 class='pick-title'>" + (isFac ? "دانشکده" : "گروه آموزشی") + "</h2>"
-    + "<input class='search-input pick-search' type='search' autocomplete='off' placeholder='" + (isFac ? "جستجوی دانشکده…" : "جستجوی گروه…") + "'>"
-    + "<div class='pick-list'></div>");
-  var input = sheetContent.querySelector(".pick-search"), list = sheetContent.querySelector(".pick-list");
-  function row(v, label){ return "<button type='button' class='pick-item" + (v === current ? " sel" : "") + "' data-v='" + escapeHTML(v) + "'>" + escapeHTML(label) + "</button>"; }
-  function draw(){
-    var tokens = fold(input.value).split(" ").filter(Boolean);
-    var found = tokens.length ? rank(values, String, tokens) : values;
-    list.innerHTML = (tokens.length ? "" : row("", all)) + (found.map(function(v){ return row(v, v); }).join("") || "<div class='empty-state'>موردی پیدا نشد.</div>");
-  }
-  input.addEventListener("input", draw);
-  list.addEventListener("click", function(e){
-    var b = e.target.closest(".pick-item"); if(!b) return;
-    if(isFac){ if(fac !== b.dataset.v) dep = ""; fac = b.dataset.v; } else dep = b.dataset.v;
-    fillFacets(); closeSheet(); runSearch();
+  ["fac","dep"].forEach(function(k){
+    var v = k === "fac" ? fac : dep;
+    combo[k].input.value = v;
+    combo[k].box.classList.toggle("on", !!v);
   });
-  draw();
 }
-facSel.addEventListener("click", function(){ openPicker(true); });
-depSel.addEventListener("click", function(){ openPicker(false); });
+function closePop(){
+  if(!pop) return;
+  var old = pop; pop = null;
+  old.el.classList.add("closing");
+  setTimeout(function(){ old.el.remove(); }, 160);
+  combo[old.k].box.classList.remove("open");
+  combo[old.k].input.setAttribute("aria-expanded","false");
+}
+function pickFacet(k, v){
+  if(k === "fac"){ if(v !== fac) dep = ""; fac = v; } else dep = v;
+  closePop(); combo[k].input.blur(); fillFacets(); runSearch();
+  [searchCount, searchResults].forEach(function(el){
+    if(el.animate) el.animate([{opacity:0, transform:"translateY(6px)"}, {opacity:1, transform:"none"}], {duration:220, easing:"ease"});
+  });
+}
+function showPop(k, query){
+  if(pop && pop.k !== k) closePop();
+  if(!pop){
+    pop = { k:k, el:document.createElement("div") };
+    pop.el.className = "combo-list"; pop.el.setAttribute("role","listbox");
+    pop.el.style.top = (combo[k].box.offsetTop + combo[k].box.offsetHeight + 6) + "px";
+    facetsEl.appendChild(pop.el);
+    combo[k].box.classList.add("open");
+    combo[k].input.setAttribute("aria-expanded","true");
+  }
+  var data = facetValues(k === "fac" ? "دانشكده" : "گروه آموزشي"), current = k === "fac" ? fac : dep;
+  var tokens = fold(query).split(" ").filter(Boolean);
+  var names = tokens.length ? rank(data.names, String, tokens) : data.names;
+  function row(v, label, n, i){
+    return "<button type='button' role='option' class='" + (v === current ? "sel" : "") + "' data-v='" + escapeHTML(v) + "' style='--i:" + Math.min(i,8) + "'><span>" + escapeHTML(label) + "</span><small>" + n + "</small></button>";
+  }
+  var html = tokens.length ? "" : row("", k === "fac" ? "همه‌ی دانشکده‌ها" : "همه‌ی گروه‌ها", "", 0);
+  html += names.map(function(v,i){ return row(v, v, data.count[v] + " درس", i+1); }).join("");
+  pop.el.innerHTML = html || "<div class='empty-state'>موردی پیدا نشد.</div>";
+}
+["fac","dep"].forEach(function(k){
+  var box = document.getElementById(k+"Box"), input = box.querySelector("input"), arrow = box.querySelector("button");
+  combo[k] = { box:box, input:input };
+  input.addEventListener("focus", function(){ if(pop && pop.k !== k) closePop(); input.select(); });
+  input.addEventListener("input", function(){
+    if(input.value.trim()) showPop(k, input.value); else closePop();
+  });
+  input.addEventListener("keydown", function(e){
+    if(e.key === "Escape"){ closePop(); fillFacets(); }
+    if(e.key === "Enter" && pop){ var first = pop.el.querySelector("button"); if(first) pickFacet(k, first.dataset.v); }
+  });
+  arrow.addEventListener("click", function(){
+    var wasOpen = pop && pop.k === k;
+    closePop(); fillFacets();
+    if(!wasOpen){ if(document.activeElement) document.activeElement.blur(); showPop(k, ""); }
+  });
+});
+facetsEl.addEventListener("click", function(e){
+  var b = e.target.closest(".combo-list button");
+  if(b && pop) pickFacet(pop.k, b.dataset.v);
+});
+document.addEventListener("click", function(e){
+  if(pop && !facetsEl.contains(e.target)){ closePop(); fillFacets(); }
+});
+setTimeout(fillFacets, 0);
 // از کارت درس: لیست درس‌های یک دانشکده یا گروه
 function showList(f, d){
   if(history.state && history.state.d){ closeSheet(true); history.replaceState(null, ""); } else closeSheet();
