@@ -1,7 +1,8 @@
 <!DOCTYPE html>
-<html lang="fa" dir="rtl">
+<html lang="fa" dir="rtl" data-theme="dark">
 <head>
 <meta charset="UTF-8">
+<script>try{ var t=localStorage.getItem("theme"); if(t) document.documentElement.setAttribute("data-theme",t); }catch(e){}</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#12181a">
 <title>USC Radar</title>
@@ -56,8 +57,14 @@
         </div>
         </div>
         <div class="facets">
-          <button class="select-input pick-btn" id="facSel" type="button" aria-haspopup="dialog">همه‌ی دانشکده‌ها</button>
-          <button class="select-input pick-btn" id="depSel" type="button" aria-haspopup="dialog">همه‌ی گروه‌ها</button>
+          <div class="combo" id="facBox">
+            <input id="facIn" type="text" placeholder="دانشکده…" aria-label="دانشکده…" autocomplete="off" role="combobox" aria-expanded="false">
+            <button type="button" aria-label="نمایش کل فهرست"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
+          </div>
+          <div class="combo" id="depBox">
+            <input id="depIn" type="text" placeholder="گروه…" aria-label="گروه…" autocomplete="off" role="combobox" aria-expanded="false">
+            <button type="button" aria-label="نمایش کل فهرست"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
+          </div>
         </div>
         <div class="entry-strip" id="entryStrip"></div>
         <div class="result-count" id="searchCount"></div>
