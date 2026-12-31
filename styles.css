@@ -600,11 +600,21 @@ input, select{ font-size:16px; } /* iOS با فونت کوچیک‌تر خودک
 button.info-box{ font:inherit; text-align:right; border:1px solid var(--free); cursor:pointer; color:var(--text); min-width:0; }
 button.info-box .v{ color:var(--free); }
 button.info-box:disabled{ border-color:transparent; cursor:default; }
-.pick-btn{ padding:9px 12px; min-width:0; text-align:right; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; cursor:pointer; }
-.pick-btn::after{ content:"▾"; float:left; color:var(--text-muted); }
-.pick-btn.on{ border-color:var(--free); color:var(--free); font-weight:700; }
-.pick-title{ font-size:16px; margin:0 0 10px; }
-.pick-search{ width:100%; box-sizing:border-box; margin-bottom:8px; }
-.pick-list{ min-height:50vh; display:flex; flex-direction:column; }
-.pick-item{ font:inherit; text-align:right; min-height:46px; padding:8px 10px; border:0; border-bottom:1px solid var(--border); background:none; color:var(--text); cursor:pointer; }
-.pick-item.sel{ color:var(--free); font-weight:700; background:var(--free-soft); }
+.facets{ position:relative; z-index:6; }
+.combo{ display:flex; min-width:0; background:var(--surface); border:1px solid var(--border); border-radius:var(--radius); overflow:hidden; transition:border-color .2s, box-shadow .2s; }
+.combo.on{ border-color:var(--free); }
+.combo.open, .combo:focus-within{ border-color:var(--free); box-shadow:0 0 0 3px var(--free-soft); }
+.combo input{ flex:1; width:0; min-width:0; border:0; background:none; color:var(--text); font-family:inherit; padding:10px 12px; outline:0; text-overflow:ellipsis; }
+.combo button{ width:44px; flex:none; border:0; border-right:1px solid var(--border); background:var(--surface-2); color:var(--free); cursor:pointer; transition:background .2s; }
+.combo button:active{ background:var(--free-soft); }
+.combo svg{ width:18px; height:18px; fill:none; stroke:currentColor; stroke-width:2.2; vertical-align:middle; transition:transform .25s cubic-bezier(.4,0,.2,1); }
+.combo.open svg{ transform:rotate(180deg); }
+.combo-list{ position:absolute; left:0; right:0; max-height:45vh; overflow:auto; overscroll-behavior:contain; background:var(--surface); border:1px solid var(--free); border-radius:var(--radius); box-shadow:0 14px 30px rgba(0,0,0,.35); transform-origin:top; animation:popIn .22s cubic-bezier(.2,.8,.2,1); }
+.combo-list.closing{ animation:popOut .16s ease forwards; pointer-events:none; }
+.combo-list button{ display:flex; justify-content:space-between; align-items:center; gap:10px; width:100%; min-height:46px; padding:6px 14px; border:0; border-bottom:1px solid var(--border); background:none; color:var(--text); font:inherit; text-align:right; cursor:pointer; animation:rowIn .24s ease both; animation-delay:calc(var(--i,0) * 22ms); }
+.combo-list button.sel{ color:var(--free); font-weight:700; background:var(--free-soft); }
+.combo-list small{ color:var(--text-muted); white-space:nowrap; }
+@keyframes popIn{ from{ opacity:0; transform:translateY(-8px) scaleY(.94); } }
+@keyframes popOut{ to{ opacity:0; transform:translateY(-6px) scaleY(.96); } }
+@keyframes rowIn{ from{ opacity:0; transform:translateY(-5px); } }
+@media (prefers-reduced-motion: reduce){ .combo-list, .combo-list button{ animation:none !important; } .combo svg{ transition:none; } }
